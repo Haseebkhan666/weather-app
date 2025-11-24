@@ -13,7 +13,8 @@ function Weatherui() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [forecast, setForecast] = useState([]);
-  const [daily , setDaily] =useState([])
+  const [daily, setDaily] = useState([]);
+  const [units ,setUnits] =useState ("metric");
 
   const apiKey = import.meta.env.VITE_OPENWEATHER_KEY;
 
@@ -29,9 +30,7 @@ function Weatherui() {
       setForecast([]);
       setDaily([]);
       const res = await fetch(
-        `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(
-          location
-        )}&units=metric&appid=${apiKey}`
+        `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(location)}&units=${units}&appid=${apiKey}`
       );
 
       if (!res.ok) {
@@ -42,42 +41,39 @@ function Weatherui() {
       // console.log("data is : ", data);
       setWeather(data);
 
-      const {lat , lon}=data.coord;
+      const { lat, lon } = data.coord;
 
       const forecastRes = await fetch(
-
-        `https://api.openweathermap.org/data/2.5/forecast?lat=${lat}&lon=${lon}&units=metric&appid=${apiKey}`
+        `https://api.openweathermap.org/data/2.5/forecast?lat=${lat}&lon=${lon}&units=${units}&appid=${apiKey}`
       );
 
-      if (!forecastRes.ok){
-        throw new Error ("forecast not found");
+      if (!forecastRes.ok) {
+        throw new Error("Forecast Not Found");
       }
-      const forecastData= await forecastRes.json();
-      setForecast(forecastData.list)
+      const forecastData = await forecastRes.json();
 
-      // const dailyData = await res.json();
-      // setDaily(data);
+      setForecast(forecastData.list);
 
-      const dailyRes= await fetch(
+    
 
-       `https://api.openweathermap.org/data/2.5/onecall?lat=${lat}&lon=${lon}&exclude=current,minutely,hourly,alerts&units=metric&appid=${apiKey}`
+      const dailyRes = await fetch(
+        `https://api.openweathermap.org/data/2.5/onecall?lat=${lat}&lon=${lon}&exclude=current,minutely,hourly,alerts&units=${units}&appid=${apiKey}`
       );
-       if(!dailyRes.ok){
-        throw new Error ("daily frocast not found");
-       }
-
-        const dailyData = await dailyRes.json();
- const mappedDaily = dailyData.daily.map(day => ({
-  dt: day.dt,
-  temp: { day: day.temp.day },
-  weather: [{ main: day.weather[0].main }],
-}));
-
-setDaily(mappedDaily);
 
 
-       
+      if (!dailyRes.ok) {
+        throw new Error("Daily Forecast Not Found");
+      }
 
+      const dailyData = await dailyRes.json();
+      // console.log("Daily API Response:", dailyData);
+      const mappedDaily = dailyData.daily.map((day) => ({
+        dt: day.dt,
+        temp: { day: day.temp.day },
+        weather: [{ main: day.weather[0].main }],
+      }));
+
+      setDaily(mappedDaily);
     } catch (error) {
       setError(error.message);
     } finally {
@@ -92,10 +88,15 @@ setDaily(mappedDaily);
           <SiAccuweather />
           <h1>Weather now</h1>{" "}
         </span>
-        <button className="flex items-center">
-          Units
-          <MdKeyboardArrowDown />
-        </button>
+     <span  className="text-xl font-bold">Units</span>
+     <select
+     value={units}
+      onChange={(e)=>setUnits(e.target.value)}
+     >
+      <option value="metric">°C</option>
+      <option value="imperial">°F</option>
+
+     </select>
       </div>
 
       <div>
@@ -125,9 +126,10 @@ setDaily(mappedDaily);
           Search
         </button>
       </div>
-      {loading && <p className="text-blue-400 text-xl mt-4 animate-pulse">Loading....</p>}
+      {loading && (
+        <p className="text-blue-400 text-xl mt-4 animate-pulse">Loading....</p>
+      )}
       {error && <p className="text-red-500 text-xl mt-2">{error}</p>}
-    
 
       <div className="flex flex-col lg:flex-row gap-10 w-full max-w-[1330px] mt-8">
         <div>
@@ -149,12 +151,12 @@ setDaily(mappedDaily);
           <Weatherstats weather={weather} />
           <div>
             <h1 className=" text-white text-2xl mt-8">Daily Forecast</h1>
-            <Dailyforecast daily={daily}/>
+            <Dailyforecast daily={daily} />
           </div>
         </div>
 
         <div>
-          <Hourlyforecast Forecast={forecast} />
+          <Hourlyforecast forecast={forecast} />
         </div>
       </div>
     </div>
